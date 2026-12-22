@@ -1,82 +1,52 @@
-// ITCS333 A7 — root component.
-// Container that fetches /api/items, owns loading/error/selection state,
-// and composes the ItemList, ItemDetail and AddItemForm components.
+// ITCS333 A7: items app
 import { useEffect, useState } from 'react';
 import ItemList from './components/ItemList';
 import ItemDetail from './components/ItemDetail';
 import AddItemForm from './components/AddItemForm';
 
-// Resolve against the current origin so the same relative API path works in
-// the browser (dev server) and in the jsdom test environment.
-const ORIGIN =
-  typeof location !== 'undefined' && location.origin && location.origin !== 'null'
-    ? location.origin
-    : 'http://localhost';
-const ITEMS_URL = `${ORIGIN}/api/items`;
-
 export default function App() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState('');
   const [selected, setSelected] = useState(null);
 
+  async function loadItems() {
+    try {
+      const res = await fetch('/api/items');
+      // fetch doesn't throw on a 500, only when there is no connection
+      if (!res.ok) throw new Error('status ' + res.status);
+      const data = await res.json();
+      setItems(data);
+    } catch (err) {
+      setError('Error: could not load the items');
+    }
+    setLoading(false);
+  }
+
+  // the empty [] makes it run once, when the page opens
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-
-    fetch(ITEMS_URL)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Request failed (${res.status})`);
-        return res.json();
-      })
-      .then((data) => {
-        if (active) setItems(data);
-      })
-      .catch(() => {
-        if (active) setError('Something went wrong while loading items.');
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+    loadItems();
   }, []);
 
-  async function handleAdd(name) {
-    const res = await fetch(ITEMS_URL, {
+  async function addItem(name) {
+    const res = await fetch('/api/items', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name }),
     });
-    if (!res.ok) throw new Error('Failed to add item');
-    const created = await res.json();
-    // Refresh the list with the newly created item.
-    setItems((prev) => [...prev, created]);
+    if (!res.ok) throw new Error('status ' + res.status);
+    const item = await res.json();
+    setItems((old) => [...old, item]);
   }
 
+  if (loading) return <p>Loading...</p>;
+  if (error) return <p style={{ color: 'red' }}>{error}</p>;
+
   return (
-    <div className="app">
+    <div>
       <h1>Items</h1>
-
-      <AddItemForm onAdd={handleAdd} />
-
-      {loading && (
-        <p role="status" className="loading">
-          Loading…
-        </p>
-      )}
-
-      {error && (
-        <p role="alert" className="error">
-          Error: {error}
-        </p>
-      )}
-
-      {!loading && !error && <ItemList items={items} onSelect={setSelected} />}
-
+      <AddItemForm onAdd={addItem} />
+      <ItemList items={items} onSelect={setSelected} />
       {selected && <ItemDetail item={selected} onClose={() => setSelected(null)} />}
     </div>
   );

@@ -1,14 +1,10 @@
-// Detail view for a single selected item.
 export default function ItemDetail({ item, onClose }) {
-  if (!item) return null;
-
   return (
-    <section aria-label="Item details" className="item-detail">
+    <div>
       <h2>{item.name}</h2>
-      <p>Price: ${item.price}</p>
-      <button type="button" onClick={onClose}>
-        Back
-      </button>
-    </section>
+      {/* items added from the form only have a name */}
+      <p>Price: {item.price ?? 'not set'}</p>
+      <button onClick={onClose}>Close</button>
+    </div>
   );
 }

@@ -1,36 +1,35 @@
 import { useState } from 'react';
 
-// Add-item form. Validates a non-empty name before asking the parent to POST.
 export default function AddItemForm({ onAdd }) {
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    if (!name.trim()) {
-      setError('Name is required.');
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (name.trim() === '') {
+      setError('Name is required');
       return;
     }
-    setError('');
-    await onAdd(name.trim());
-    setName('');
+    setSaving(true);
+    try {
+      // the POST is in App because the list is there
+      await onAdd(name.trim());
+      setName('');
+      setError('');
+    } catch (err) {
+      setError('Could not add the item, try again');
+    }
+    setSaving(false);
   }
 
   return (
-    <form className="add-item-form" onSubmit={handleSubmit}>
-      <label htmlFor="item-name">Name</label>
-      <input
-        id="item-name"
-        name="name"
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-      />
-      <button type="submit">Add</button>
-      {error && (
-        <span role="alert" className="form-error">
-          {error}
-        </span>
-      )}
+    <form onSubmit={handleSubmit}>
+      <label htmlFor="name">Name</label>
+      <input id="name" value={name} onChange={(e) => setName(e.target.value)} />
+      {/* disabled while saving so a double click doesn't add it twice */}
+      <button type="submit" disabled={saving}>Add</button>
+      {error && <p style={{ color: 'red' }}>{error}</p>}
     </form>
   );
 }
